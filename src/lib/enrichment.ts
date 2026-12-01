@@ -61,8 +61,8 @@ export const PRODUCT_ENRICHMENT: Record<string, ProductEnrichment> = {
   'KKX110B':   {},
   'MMU332':    { mount_surface: ['vehicle', 'desk'], bundle_priority: 1 },
   'MMU331':    { mount_surface: ['wall', 'desk'],    bundle_priority: 1 },
-  // VESA mounts — drill-only (no adhesive). solution_type_override ensures drill preference wins
-  // over HD (drill+adhesive) mounts regardless of whether BC has solution_type set.
+  // VESA mounts — drill-only (no adhesive). solution_type_override marks them drill-only even if
+  // BC has no solution_type set; HD (drill+adhesive) mounts still outrank them in scoreMount.
   'MVU332':    { mount_surface: ['wall', 'desk'],    bundle_priority: 1, solution_type_override: ['drill down'] },
   'MMU231':    { mount_surface: ['wall', 'desk'],    bundle_priority: 1 },
   'MMU230':    { mount_surface: ['pole'],            bundle_priority: 1 },

@@ -70,15 +70,15 @@ function scoreMount(name: string, sku: string, mountSurface: string, mountInstal
     const priorityBonus = enrichment.bundle_priority ? (10 - enrichment.bundle_priority) * 0.1 : 0;
     let score = 10 + priorityBonus;
     // solution_type bonus: reward mounts whose attachment method matches the user's preference.
-    // Prefer drill-only mounts (+2) over drill+adhesive combo mounts (+1) when drill is wanted,
-    // so VESA beats adhesive when the user selects permanent install.
+    // HD (drill+adhesive) mounts are preferred over drill-only VESA mounts: HD gets +2 when
+    // drill is wanted, VESA +1, so a VESA mount is only recommended when no HD mount fits.
     if (mountInstall && solutionTypes.length > 0) {
       const hasDrill    = solutionTypes.some(s => s.includes('drill'));
       const hasAdhesive = solutionTypes.some(s => s.includes('adhesive'));
       const hasRail     = solutionTypes.some(s => s.includes('rail') || s.includes('pole'));
       if (mountInstall === 'adhesive' && hasAdhesive)              score += 2;
-      if (mountInstall === 'drill'    && hasDrill && !hasAdhesive) score += 2;
-      if (mountInstall === 'drill'    && hasDrill && hasAdhesive)  score += 1;
+      if (mountInstall === 'drill'    && hasDrill && hasAdhesive)  score += 2;
+      if (mountInstall === 'drill'    && hasDrill && !hasAdhesive) score += 1;
       if (mountInstall === 'rail'     && hasRail)                  score += 2;
     }
     return score;
@@ -383,10 +383,9 @@ export async function POST(request: Request) {
       ?? (mountSurface === 'vehicle' ? 'drill' : mountSurface === 'pole' ? 'rail' : undefined);
 
     // Each bundle option gets its own compatible mount so that, e.g., a Slim case
-    // is never paired with a drill-only (VESA) mount it can't physically support.
+    // is never paired with a VESA mount it can't physically support.
     // Bold and Extreme cases have VESA mounting holes → full mount pool.
-    // Slim, Pro, Go, Edge → drill-only mounts excluded; adhesive or combo mounts only.
-    // HD mounts (drill+adhesive) qualify for every series since adhesive option is always present.
+    // Slim, Pro, Go, Edge → VESA mounts excluded; every MagConnect mount (incl. HD) still fits.
     // Certified flow only has one case, so Option 2 is that same case with the
     // runner-up mount instead — when a second compatible mount exists.
     const caseWithMounts = topCases.flatMap(caseProduct => {
@@ -399,12 +398,11 @@ export async function POST(request: Request) {
         const scored = mounts
           .map(p => {
             const st = getSolutionTypes(p.cf, p.sku);
-            // Drill-only = has drill in solution_type but no adhesive option.
-            // These require VESA holes — excluded for non-VESA-capable case series.
-            const isDrillOnly = st.length > 0
-              && st.some(s => s.includes('drill'))
-              && !st.some(s => s.includes('adhesive'));
-            if (isDrillOnly && !isVesaCapable) return { p, score: 0 };
+            // VESA mounts need the case's VESA holes — excluded for non-VESA-capable case
+            // series. Matched by name, not solution_type: MagConnect HD AMPs mounts
+            // (MMU332/MMU232) are drill-only too but attach magnetically, so they fit any case.
+            const isVesaMount = p.name.toLowerCase().includes('vesa');
+            if (isVesaMount && !isVesaCapable) return { p, score: 0 };
             return { p, score: scoreMount(p.name, p.sku, mountSurface, mountInstall, st) };
           })
           .filter(x => x.score > 0)
