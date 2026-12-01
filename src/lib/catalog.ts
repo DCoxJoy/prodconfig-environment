@@ -45,7 +45,7 @@ export const DEVICE_GROUPS: DeviceGroup[] = [
     label: 'Other device',
     icon: 'dots',
     devices: [
-      { id: 'samsung_tab_s9', name: 'Samsung Galaxy Tab S9', family: 'other' },
+      { id: 'samsung_tab_a11_plus', name: 'Galaxy Tab A11+',     family: 'other' },
       { id: 'chromebook',     name: 'Chromebook',            family: 'other' },
       { id: 'other_device',   name: 'Other / not listed',    family: 'other' },
     ],
